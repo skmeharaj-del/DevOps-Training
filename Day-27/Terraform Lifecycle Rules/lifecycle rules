@@ -1,0 +1,224 @@
+Terraform lifecycle rules control how Terraform manages resources when changes are required.
+
+For example, imagine you're managing a production Azure VM.
+
+You want to:
+
+- Avoid downtime during VM replacement.
+
+- Prevent accidental deletion of critical resources.
+
+- Ignore changes to specific attributes.
+
+Terraform provides three important lifecycle rules for these scenarios.
+
+create_before_destroy:
+
+Purpose: Create the replacement resource before destroying the existing resource.
+
+Example:
+
+resource "terraform_data" "server" {
+  input = "production-server-v1"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+
+Imagine the server configuration changes.
+
+Without this rule:
+1. Existing resource is destroyed.
+2. New resource is created.
+
+With this rule:
+1. New resource is created.
+2. Existing resource is destroyed.
+
+SRE benefit: Helps reduce downtime during resource replacement.
+
+Important: This doesn't guarantee zero downtime. Some cloud resources cannot coexist because of naming, networking or other constraints.
+
+
+prevent_destroy:
+
+Purpose: Prevent Terraform from destroying a resource while this lifecycle rule remains in its configuration.
+
+Example:
+
+resource "terraform_data" "production_server" {
+  input = "critical-production-server"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+If you run terraform destroy, Terraform will reject the operation for this resource.
+
+SRE benefit: Helps protect critical infrastructure against accidental deletion.
+
+Important: Removing the resource block, including its lifecycle rule, can remove this protection. It is not a substitute for backups or access controls
+
+
+ignore_changes:
+
+Purpose: Tell Terraform to ignore changes to selected resource attributes when planning updates.
+
+Example:
+
+resource "terraform_data" "server" {
+  input = "production-server"
+
+  lifecycle {
+    ignore_changes = [input]
+  }
+}
+
+This tells Terraform to ignore changes to the input attribute after resource creation.
+
+SRE example: An external automation system manages a particular attribute, and you don't want Terraform to continuously try to revert it.
+
+Be careful: ignoring changes can hide configuration drift.
+
+
+Quick comparison:
+
+Lifecycle rule					Purpose
+create_before_destroy		Create replacement before destroying existing resource
+prevent_destroy			Prevent accidental destruction
+ignore_changes			Ignore selected attribute changes
+
+
+Practical 1 – prevent_destroy:
+
+We'll start with a safe exercise using terraform_data. No Azure resources or cloud charges are involved.
+
+Step 1: Create the project
+
+mkdir -p ~/terraform-day27
+cd ~/terraform-day27
+nano main.tf
+
+Add:
+
+resource "terraform_data" "critical_server" {
+  input = "production-server"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+Step 2: Initialise and validate
+
+terraform init
+terraform fmt
+terraform validate
+terraform plan
+
+Step 3: Apply
+
+terraform apply
+
+Step 4: Test the protection
+
+terraform destroy
+
+Terraform should reject the destruction because prevent_destroy = true.
+
+
+Practical 2 – Test ignore_changes:
+
+Let's understand how Terraform behaves when an attribute changes.
+
+Step 1: Open your Day 27 configuration:
+
+cd ~/terraform-day27
+nano main.tf
+
+Replace the existing configuration with:
+
+resource "terraform_data" "application_server" {
+  input = "development-server"
+
+  lifecycle {
+    ignore_changes = [input]
+  }
+}
+
+Step 2: Run:
+
+terraform fmt
+terraform validate
+terraform plan
+terraform apply
+
+Step 3: Change the input:
+
+input = "production-server"
+
+Keep the ignore_changes block unchanged.
+
+Run:
+
+terraform plan
+
+Expected Result:
+
+Terraform should report:
+
+No changes. Your infrastructure matches the configuration.
+
+Why? Because Terraform is instructed to ignore changes to input after the resource is initially created.
+
+
+
+When ignore_changes is used excessively, Terraform may fail to detect or correct important configuration drift. This can leave infrastructure with outdated or unintended settings.
+
+SRE example: If Terraform ignores a critical VM configuration attribute, an unexpected manual change might remain undetected.
+
+
+
+Practical 3: create_before_destroy:
+
+Now let's practise the third lifecycle rule.
+
+Step 1: Open your configuration
+
+cd ~/terraform-day27
+nano main.tf
+
+Replace the configuration with:
+
+resource "terraform_data" "application_server" {
+  input = "server-v1"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+Step 2: Run Terraform
+
+terraform fmt
+terraform validate
+terraform plan
+terraform apply
+
+Step 3: Change the resource input
+
+Modify:
+
+input = "server-v2"
+
+Run:
+
+terraform plan
+
+Because terraform_data.input requires replacement when changed, Terraform should plan to create the replacement before destroying the old instance.
+
+
+

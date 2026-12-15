@@ -1,0 +1,62 @@
+1. What is a for expression?
+
+A Terraform for expression loops through a collection and transforms its elements into a new collection.
+
+Example:
+
+locals {
+  environments = ["dev", "test", "prod"]
+
+  server_names = [
+    for env in local.environments : "${env}-server"
+  ]
+}
+
+output "server_names" {
+  value = local.server_names
+}
+
+Expected Output:
+
+[
+  "dev-server",
+  "test-server",
+  "prod-server"
+]
+
+2. How does it work?
+
+for env in local.environments : "${env}-server"
+
+- for – starts the iteration.
+- env – temporary variable representing each item.
+- local.environments – collection being processed.
+- : – separates the input from the expression.
+- "${env}-server" – generates a new value for each item.
+
+
+3. Practical assignment
+
+cd ~/terraform-day29
+nano main.tf
+
+
+
+locals {
+  environments = ["dev", "test", "prod"]
+
+  server_names = [
+    for env in local.environments : "${env}-server"
+  ]
+}
+
+output "server_names" {
+  value = local.server_names
+}
+
+
+terraform fmt
+terraform validate
+terraform plan
+terraform apply
+

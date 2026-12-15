@@ -1,0 +1,118 @@
+1. What are Terraform functions?
+
+Terraform functions are built-in operations that help you process and manipulate values.
+
+For example, imagine you need to:
+- Convert server names to lowercase.
+- Count the number of servers.
+- Combine multiple strings.
+- Retrieve values from a map.
+- Generate resource names dynamically.
+
+Instead of manually writing everything, Terraform functions help automate these operations.
+
+
+2. Important Terraform functions
+
+A. length()
+
+Returns the number of characters in a string or elements in a collection.
+
+length("terraform")
+
+length(["dev", "test", "prod"])
+
+B. lower()
+
+Converts text into lowercase.
+
+lower("SRE-APPLICATION")
+
+C. upper()
+
+Converts text into uppercase.
+
+upper("cloud-sre")
+
+D. join()
+
+Combines list elements into a single string using a separator.
+
+join("-", ["sre", "production", "server"])
+
+E. split()
+
+Splits a string into a list using a separator.
+
+split("-", "sre-production-server")
+
+F. lookup()
+
+Retrieves a value from a map using a key, with an optional default.
+
+lookup(
+  {
+    dev  = "small"
+    test = "medium"
+    prod = "large"
+  },
+  "prod",
+  "small"
+)
+
+If the key doesn't exist, the default value is returned.
+
+
+3. Practical 1 – Terraform functions
+
+Step 1:
+
+mkdir -p ~/terraform-day29
+cd ~/terraform-day29
+nano main.tf
+
+Step 2: Add
+
+locals {
+  environments = ["dev", "test", "prod"]
+
+  server_name = "SRE-PRODUCTION-SERVER"
+
+  server_sizes = {
+    dev  = "Standard_B1s"
+    test = "Standard_B2s"
+    prod = "Standard_D2s"
+  }
+}
+
+output "environment_count" {
+  value = length(local.environments)
+}
+
+output "lowercase_name" {
+  value = lower(local.server_name)
+}
+
+output "uppercase_name" {
+  value = upper(local.server_name)
+}
+
+output "combined_name" {
+  value = join("-", ["sre", "production", "server"])
+}
+
+output "split_name" {
+  value = split("-", "sre-production-server")
+}
+
+output "production_size" {
+  value = lookup(local.server_sizes, "prod", "Standard_B1s")
+}
+
+Step 3: Run these commands
+
+terraform init
+terraform fmt
+terraform validate
+terraform plan
+terraform apply

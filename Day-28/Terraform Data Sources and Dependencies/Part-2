@@ -1,0 +1,60 @@
+3. Explicit dependency – depends_on
+
+Sometimes Terraform cannot identify a dependency automatically.
+
+In such situations, we use depends_on.
+
+Example:
+
+resource "terraform_data" "application" {
+  input = "application-server"
+
+  depends_on = [
+    terraform_data.database
+  ]
+}
+
+resource "terraform_data" "database" {
+  input = "database-server"
+}
+
+Here, Terraform must create the database resource before the application resource.
+
+Part 4 – Practical: depends_on
+
+Step 1: Create the configuration
+
+cd ~/terraform-day28
+nano main.tf
+
+Replace the existing configuration with:
+
+resource "terraform_data" "database" {
+  input = "database-server"
+}
+
+resource "terraform_data" "application" {
+  input = "application-server"
+
+  depends_on = [
+    terraform_data.database
+  ]
+}
+
+output "database_id" {
+  value = terraform_data.database.id
+}
+
+output "application_id" {
+  value = terraform_data.application.id
+}
+
+Step 2: Validate
+
+terraform fmt
+terraform validate
+terraform plan
+
+Step 3: Apply
+
+terraform apply

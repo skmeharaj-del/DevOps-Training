@@ -1,0 +1,126 @@
+Part 1 – Terraform Data Sources
+
+1. What is a data source?
+
+A Terraform data source allows Terraform to read information about an existing resource without creating or managing that resource.
+
+For example, imagine your company already has an Azure Resource Group.
+
+You need to create a VM inside that Resource Group.
+
+Instead of creating another Resource Group, Terraform can read the existing one using a data source.
+
+2. Resource vs Data Source
+
+Feature					Resource				Data source
+Purpose				Creates and manages infrastructure	Reads existing infrastructure
+Creates resources?			Yes					No
+Example				"resource ""azurerm_resource_group"""	"data ""azurerm_resource_group"""
+
+Remember:
+- resource = Create/manage.
+- data = Read existing information.
+
+3. Practical 1 – Read an existing Azure Resource Group
+
+Step 1: Verify Azure access
+
+Run:
+
+az account show --output table
+
+Then verify the existing Resource Group:
+
+az group show \
+  --name 1-ae673f60-playground-sandbox \
+  --output table
+
+These commands only read information. They don't create or delete anything.
+
+Step 2: Create your Day 28 project
+
+mkdir -p ~/terraform-day28
+cd ~/terraform-day28
+nano main.tf
+
+Add this configuration:
+
+terraform {
+  required_version = ">= 1.1.0"
+
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider "azurerm" {
+  features {}
+}
+
+data "azurerm_resource_group" "existing" {
+  name = "1-ae673f60-playground-sandbox"
+}
+
+output "resource_group_name" {
+  value = data.azurerm_resource_group.existing.name
+}
+
+output "resource_group_location" {
+  value = data.azurerm_resource_group.existing.location
+}
+
+Step 3: Initialise Terraform
+
+terraform init
+
+Then run:
+
+terraform fmt
+terraform validate
+terraform plan
+
+Finally:
+
+terraform apply
+
+
+Part 2 – Terraform Dependencies
+
+1. What is a dependency?
+
+A dependency means one resource requires another resource to exist before it can be created or configured.
+
+
+Terraform normally identifies dependencies automatically when one resource references another resource's attributes.
+
+This is called an implicit dependency.
+
+2. Implicit dependency example
+
+resource "azurerm_virtual_network" "sre_vnet" {
+  name                = "sre-vnet"
+  location            = "westus"
+  resource_group_name = "my-resource-group"
+  address_space       = ["10.0.0.0/16"]
+}
+
+resource "azurerm_subnet" "sre_subnet" {
+  name                 = "sre-subnet"
+  resource_group_name  = "my-resource-group"
+  virtual_network_name = azurerm_virtual_network.sre_vnet.name
+  address_prefixes     = ["10.0.1.0/24"]
+}
+
+Notice:
+
+virtual_network_name = azurerm_virtual_network.sre_vnet.name
+
+Terraform understands that the subnet depends on the virtual network.
+
+Therefore, it creates the virtual network first.
+
+
+

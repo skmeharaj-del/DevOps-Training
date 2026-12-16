@@ -1,0 +1,67 @@
+Step 1:
+
+$ mkdir -p ~/terraform-day30
+
+$ cd ~/terraform-day30
+
+Step 2: Check the current workspace
+
+$ terraform workspace show
+
+Step 3: Create three workspaces
+
+$ terraform workspace new dev
+
+$ terraform workspace new test
+
+$ terraform workspace new prod
+
+Each command creates a workspace and automatically switches to it.
+
+Step 4: List all workspaces
+
+$ terraform workspace list
+
+The * indicates your currently selected workspace.
+
+Step 5: Switch workspaces
+
+$ terraform workspace select dev
+
+$ terraform workspace show
+
+Step 6: Create a workspace based configuration.
+
+a. vi main.tf
+
+b. 
+
+locals {
+  environment = terraform.workspace
+
+  server_name = "sre-${local.environment}-server"
+}
+
+output "environment" {
+  value = local.environment
+}
+
+output "server_name" {
+  value = local.server_name
+}
+
+Step 7: Initialize and Validate
+
+$ terraform init
+
+$ terraform fmt
+
+$ terraform validate
+
+$ terraform plan
+
+Step 8: Test your dev workspace
+
+$ terraform apply
+
+

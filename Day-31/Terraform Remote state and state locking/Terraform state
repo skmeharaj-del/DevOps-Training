@@ -1,0 +1,302 @@
+1. What is Terraform state?
+
+Terraform state is a file that records information about infrastructure managed by Terraform.
+
+For example, if Terraform creates:
+- An Azure Virtual Machine
+- A Virtual Network
+- A Subnet
+- A Network Interface
+
+Terraform records information about these resources in its state.
+
+The default local state file is:
+
+terraform.tfstate
+
+
+2. What is the problem with local state?
+
+Imagine two SRE engineers working on the same project.
+
+Engineer A
+
+Runs terraform apply using their local state file.
+
+Engineer B
+
+Has a different local state file and may not know about Engineer A's latest changes.
+
+Potential problem
+
+Different state files can lead to inconsistent infrastructure tracking, conflicting changes and resource-management problems.
+
+This is why teams often use remote state.
+
+
+
+3. What is Terraform remote state?
+
+Remote state means storing Terraform state in a shared, centralized storage location instead of keeping it only on an engineer's local machine.
+
+For Azure, a common option is Azure Blob Storage.
+
+The general workflow:
+
+1. Engineer A runs Terraform.
+2. Terraform accesses the remote state.
+3. Engineer B accesses the same remote state.
+4. Both engineers work with the same infrastructure state.
+
+Important: Remote state alone does not prevent simultaneous modifications. That's where state locking comes in.
+
+
+
+4. What is state locking?
+
+State locking prevents multiple Terraform operations from modifying the same state simultaneously.
+
+Example:
+- Engineer A starts terraform apply.
+- Terraform acquires a lock.
+- Engineer B tries to run terraform apply.
+- Terraform prevents the conflicting operation while the lock is held.
+- Once Engineer A finishes, the lock is released.
+
+This helps prevent state corruption and conflicting updates.
+
+For Azure Blob Storage, Terraform's AzureRM backend uses Blob leases to provide state locking.
+
+
+5. Important concepts to remember
+
+	Concept				Meaning
+      Local state		State stored on your machine
+      Remote state		State stored in shared remote storage
+      State locking		Prevents concurrent state modifications
+    Azure Blob Storage		Can store Terraform remote state
+       Backend			Defines where Terraform stores its state
+
+
+
+6. Practical 1 – Inspect local Terraform state
+
+Step 1: Create a new project
+
+$ mkdir ~/terraform-day31
+
+$ cd ~/terraform-day31
+
+Step 2: Create main.tf
+
+vi main.tf
+
+
+Add:
+
+resource "terraform_data" "sre_server" {
+  input = "day31-server"
+}
+
+output "server_name" {
+  value = terraform_data.sre_server.output
+}
+
+This uses terraform_data, so it doesn't create an actual Azure VM or incur Azure infrastructure costs.
+
+Step 3: Initialize terraform
+
+$ terraform init
+
+Step 4: Validate
+
+$ terraform validate
+
+Step 5: Preview and Apply
+
+$ terraform plan
+
+$ terraform apply
+
+Step 6: Inspect the state.
+
+$ terraform state list
+
+Now check the state file:
+
+ls -l terraform.tfstate
+
+
+
+Practical 2: Inspect Terraform state
+
+Step 1: Inspect the state.
+
+$ terraform state list
+
+Step 2: Inspect resource details
+
+$ terraform state show terraform_data.sre_server
+
+This displays details such as:
+- Resource address
+- Resource ID
+- Input value
+- Output value
+
+Step 3: Understand the state file
+
+$ ls -lh terraform.tfstate
+
+Then:
+
+$ cat terraform.tfstate
+
+
+
+Practical 3 – Prepare for remote state
+
+$ az account show --output table
+
+$ az group list --output table
+
+$ az storage account list --output table
+
+Check Azure Storage availability
+
+$ az provider show \
+  --namespace Microsoft.Storage \
+  --query registrationState \
+  --output tsv
+
+Check storage account name availability
+
+$ az storage account check-name \
+  --name srestate$(date +%s)
+
+Create Azure Storage Account
+
+We'll use:
+- Storage type: General-purpose v2
+- Performance: Standard
+- Replication: LRS
+- Resource group: 1-fdfb8438-playground-sandbox
+
+First, generate a storage account name:
+
+$ STORAGE_NAME="srestate$(date +%s)"
+
+$ echo $STORAGE_NAME
+
+Now check that exact name
+
+$ az storage account check-name \
+  --name "$STORAGE_NAME" \
+  --query nameAvailable \
+  --output tsv
+
+if the above command returns true value.
+
+$ az storage account create \
+  --name "$STORAGE_NAME" \
+  --resource-group 1-fdfb8438-playground-sandbox \
+  --location westus \
+  --sku Standard_LRS \
+  --kind StorageV2 \
+  --allow-blob-public-access false
+
+Create a Blob container
+
+$ az storage container create \
+  --name tfstate \
+  --account-name "$STORAGE_NAME" \
+  --auth-mode login \
+  --public-access off
+
+Verify the container
+
+$ az storage container list \
+  --account-name "$STORAGE_NAME" \
+  --auth-mode login \
+  --output table
+
+
+Prepare Terraform remote backend
+
+Now we'll connect your Terraform project to Azure Blob Storage.
+
+First, let's collect the exact storage account name and verify the container.
+
+Run:
+
+$ echo "$STORAGE_NAME"
+
+$ az storage container list \
+  --account-name "$STORAGE_NAME" \
+  --auth-mode login \
+  --query "[].name" \
+  --output tsv
+
+Why are we checking?
+
+Terraform needs three important details:
+1. Storage account name
+2. Container name (tfstate)
+3. State file key (we'll use day31.tfstate)
+
+One important security point: we'll use Azure AD authentication rather than putting storage account keys or credentials directly into your Terraform configuration.
+
+Configure Terraform remote backend
+
+$ vi main.tf
+
+Add at the beginning of the file before the resource block 
+
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "1-fdfb8438-playground-sandbox"
+    storage_account_name = "srestate1797598397"
+    container_name       = "tfstate"
+    key                  = "day31.tfstate"
+
+    use_azuread_auth = true
+  }
+}
+
+Keep your existing terraform_data.sre_server resource and output unchanged.
+
+Your configuration should now contain both the backend block and your existing resource.
+
+Prepare authentication
+
+The AzureRM backend needs permission to access the Blob container.
+
+Check your current Azure identity:
+
+$ az account show --query user.name -o tsv
+
+For Azure AD authentication, the identity needs the Storage Blob Data Contributor role on the storage account or container.
+
+We should verify that permission before migrating state.
+
+Migrate the state
+
+First, create a secure local backup:
+
+$ cp terraform.tfstate ~/day31-local-backup.tfstate
+
+$ terraform init -migrate-state
+
+Verify migration
+
+After initialization completes, run:
+
+$ terraform state list
+
+$ az storage blob list \
+  --account-name srestate1797598397 \
+  --container-name tfstate \
+  --auth-mode login \
+  --output table
+
+

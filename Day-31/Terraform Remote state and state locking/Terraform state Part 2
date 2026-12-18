@@ -1,0 +1,6 @@
+With the Azure Blob backend, Terraform handles locking automatically through Azure Blob leases.
+
+You don't need to manually enable it.
+
+terraform force-unlock		Manually release a lock in exceptional circumstances
+

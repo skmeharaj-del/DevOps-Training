@@ -1,0 +1,34 @@
+A terraform provider is a plugin that allows terraform to communicate with the infrastructure platform or service.
+
+Examples:
+
+- azurerm for Azure
+- aws for Amazon Web Services
+- google for Google Cloud
+
+
+Concept: TF_LOG
+
+Terraform provides logging levels to help investigate errors.
+
+Level	Purpose
+TRACE	Most detailed diagnostic information
+DEBUG	Detailed debugging
+INFO	General information
+WARN	Warnings
+ERROR	Errors
+
+unset TF_LOG (or) export TF_LOG=OFF   ==> disable debugging logs
+
+
+Important commands to remember
+
+Command					Purpose
+export TF_LOG=DEBUG			Enable debug logging
+export TF_LOG=TRACE			Enable very detailed logging
+unset TF_LOG				Disable logging
+export TF_LOG_PATH=terraform.log	Write logs to a file
+
+
+
+

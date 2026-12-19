@@ -1,7 +1,7 @@
 terraform {
   backend "azurerm" {
-    resource_group_name  = "1-fdfb8438-playground-sandbox"
-    storage_account_name = "srestate1797598397"
+    resource_group_name  = "1-318b7060-playground-sandbox"
+    storage_account_name = "srestate1797655987"
     container_name       = "tfstate"
     key                  = "day31.tfstate"
     use_azuread_auth     = true

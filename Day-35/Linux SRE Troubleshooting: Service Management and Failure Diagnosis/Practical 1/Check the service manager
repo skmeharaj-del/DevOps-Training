@@ -1,0 +1,8 @@
+ps -p 1 -o pid,comm,args
+
+- ps – Displays process information.
+- -p 1 – Checks process ID 1.
+- -o – Selects the columns to display.
+- pid,comm,args – Shows process ID, command name and full command arguments.
+
+

@@ -1,0 +1,91 @@
+$ ps aux --sort=-%cpu | head -n 6
+
+Explaination:
+
+ps aux - Lists running processes
+
+--sort=-%cpu - sorts by cpu usage, highest first
+
+head -n 6 - Displays the header plus five processes
+
+
+
+1. Process details:
+
+$ ps -fp 680
+
+Identify the process owner, start time and command.
+
+2. CPU and Memory:
+
+$ top -p 680
+
+Observe whether CPU usage remains consistently high.
+
+3. Application logs:
+
+$ journalctl -u application.service -n 100 --no-pager
+
+Look for errors, repeated requests or unusual activity. Replace the service name with the actual service.
+
+4. Application health:
+
+Check whether requests are succeeding, timing out or accumulating.
+
+5. Take corrective action
+
+Depending on the root cause, investigate a memory leak, inefficient code, traffic spike or stuck process before restarting or terminating anything.
+
+
+ps aux --sort=-%mem | head -n 6
+
+
+sudo du -xhd1 /var 2>/dev/null | sort -hr | head -n 10
+
+This helps identify the largest directories under /var, staying on the same filesystem.
+
+Other useful commands:
+- du -sh /var/log – Checks total log-directory size.
+- find /var/log -type f -size +100M – Finds log files larger than 100 MB.
+
+
+Why shouldn't an SRE immediately delete a large directory just because disk usage is high?
+
+An SRE should not immediately delete large directories because they may contain application dependencies, runtime environments or files required by running services. Deleting them without investigation can cause application failures or downtime. First, identify the files, check theirusage and dependencies, and then perform safe cleanup.
+
+
+
+What is an inode?
+An inode is a Linux filesystem structure that stores metadata about a file, such as:
+- File permissions
+- Owner and group
+- File size
+- Timestamps
+- Pointers to the file's data blocks
+It does not store the filename itself.
+
+Important distinction:
+- Disk space exhaustion: The filesystem has run out of storage capacity.
+- Inode exhaustion: The filesystem has run out of available file entries, even if storage space remains.
+For example, millions of tiny files can exhaust inodes while substantial disk space is still available.
+
+
+
+sudo find /var -xdev -type f | wc -l
+
+What each part does:
+Command				Purpose
+find /var			Searches inside /var
+-xdev				Stays on the same filesystem
+-type f				Finds regular files only
+wc -l				Counts the number of results
+
+
+
+- df -h → Checks disk space.
+- df -i → Checks inode usage.
+- du -sh → Checks directory storage consumption.
+- find ... -type f | wc -l → Counts files.
+
+
+
